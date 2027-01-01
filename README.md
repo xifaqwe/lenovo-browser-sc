@@ -2,7 +2,6 @@
 
 联想 TB223FC / 搜狗输入法航智云定制版的修改源码。项目只开源自己编写的修改层代码和资源，不包含搜狗原版 APK、原版资源及私有签名密钥。
 
-作者：**诉词**  
 开源仓库：<https://github.com/xifaqwe>
 
 ## 功能
@@ -15,7 +14,6 @@
 - 设置页：启动动画、无图模式、桌面版网站、日志悬浮窗、代理设置、清除缓存 / Cookie / 网站数据
 - 浏览器代理：仅 WebView 走本机代理，节点来自本地 `assets/nodes.json`，不写死订阅链接
 - 悬浮窗启动失败 2 秒后自动回退到 APK 浏览器页面
-- 关于作者：诉词 / 开源仓库：github.com/xifaqwe
 
 ## 目录
 
@@ -33,7 +31,7 @@ tools/   Patch.java（搜狗键盘事件钩子）、Signer/Verify、打包脚本
 
 1. 自己合法获取的搜狗输入法航智云定制版原包 `orig.apk`
 2. JDK 17、Android SDK `android.jar` / `api26.jar`、`dx`、`apksig` 和 AndroidX WebKit 1.4.0
-3. 自己的签名 keystore（不要提交到仓库）
+3. 自己的签名 keystore
 
 流程概览：
 
@@ -45,16 +43,6 @@ tools/   Patch.java（搜狗键盘事件钩子）、Signer/Verify、打包脚本
 
 代理组件可选，使用官方 sing-box v1.12.25 Android ARM 32 位版本，对应许可见 `assets/sing-box-LICENSE.txt`。不放代理二进制时浏览器仍可使用，只是代理功能不可用。
 
-## 安全说明
-
-仓库不包含：
-
-- 代理节点地址、UUID、密码或订阅链接
-- 签名证书与密码
-- 搜狗原版 APK
-- 任何 Magisk / 面具相关内容
-
-请把自己的 `assets/nodes.json`、`key.p12` 和 `orig.apk` 保留在本地，不要提交。
 
 ## 第三方资源
 
