@@ -1,0 +1,10 @@
+assets/nodes.json
+*.p12
+*.p12.pass
+*.keystore
+orig.apk
+*.apk
+unsigned*.apk
+.work/
+build/
+out/

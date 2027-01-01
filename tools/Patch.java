@@ -1,0 +1,49 @@
+import java.util.*;
+import java.io.*;
+import org.jf.dexlib2.*;
+import org.jf.dexlib2.iface.*;
+import org.jf.dexlib2.iface.instruction.*;
+import org.jf.dexlib2.immutable.*;
+import org.jf.dexlib2.immutable.instruction.*;
+import org.jf.dexlib2.immutable.reference.*;
+import org.jf.dexlib2.writer.pool.DexPool;
+import org.jf.dexlib2.writer.io.FileDataStore;
+public class Patch {
+ static int changes;
+ static Method update(Method m){
+  String name=m.getName(); String handler; List<String> params;
+  switch(name){
+  case "onPress":handler="press";params=Arrays.asList("I","Ljava/lang/String;");break;
+  case "onKey":handler="code";params=Arrays.asList("I");break;
+  case "onNewKey":handler="codeLabel";params=Arrays.asList("I","[I","Z","I","I","Ljava/lang/String;");break;
+  case "onText":handler="symbol";params=Arrays.asList("Ljava/lang/CharSequence;");break;
+  case "recycle":handler="reset";params=Collections.emptyList();break;
+  default: return m;
+  }
+  MethodImplementation impl=m.getImplementation();
+  if(!impl.getTryBlocks().isEmpty() || (m.getAccessFlags()&8)!=0)throw new Error(name);
+  int reg=impl.getRegisterCount(); int first=reg-m.getParameters().size();
+  for(int j=0;j<params.size();j++)if(!params.get(j).equals(m.getParameterTypes().get(j).toString())){System.out.println("params="+m.getParameterTypes()+" j="+j);throw new Error(name);}
+  List<Instruction> body=new ArrayList<>();
+  body.add(new ImmutableInstruction3rc(Opcode.INVOKE_STATIC_RANGE,params.isEmpty()?0:first,params.size(), new ImmutableMethodReference("Lcom/sohu/inputmethod/sogou/BangTap;",handler,params,"V")));
+  body.add(new ImmutableInstruction10x(Opcode.NOP));
+  for(Instruction i:impl.getInstructions())body.add(i);
+  changes++;System.out.println(name+" => "+handler+" p1=v"+first);
+  return new ImmutableMethod(m.getDefiningClass(),name,m.getParameters(),m.getReturnType(),m.getAccessFlags(),m.getAnnotations(),m.getHiddenApiRestrictions(),new ImmutableMethodImplementation(reg,body,impl.getTryBlocks(),null));
+ }
+ public static void main(String[] args)throws Exception{
+  Opcodes ops=Opcodes.forApi(23);
+  DexFile src=DexFileFactory.loadDexFile(new File("classes7.dex"),ops);
+  DexPool pool=new DexPool(ops);int n=0;
+  for(ClassDef c:src.getClasses()){
+   if(c.getType().equals("Leya;")){
+    List<Method> all=new ArrayList<>();for(Method m:c.getMethods())all.add(update(m));
+    c=new ImmutableClassDef(c.getType(),c.getAccessFlags(),c.getSuperclass(),c.getInterfaces(),c.getSourceFile(),c.getAnnotations(),c.getFields(),all);
+   }
+   pool.internClass(c);n++;
+  }
+  if(changes!=5)throw new Error("unexpected hook count: "+changes);
+  System.out.println(n+" classes");
+  FileDataStore dest=new FileDataStore(new File("out7.dex"));pool.writeTo(dest);dest.close();System.out.println("Wrote out7.dex");
+ }
+}
