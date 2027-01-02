@@ -40,27 +40,34 @@ public class Patch {
       default:
         return m;
     }
+
     MethodImplementation impl = m.getImplementation();
-    if (!impl.getTryBlocks().isEmpty() || (m.getAccessFlags() & 8) != 0) throw new Error(name);
+    if (!impl.getTryBlocks().isEmpty() || (m.getAccessFlags() & 8) != 0) {
+      throw new IllegalStateException("cannot hook method: " + name);
+    }
+
     int reg = impl.getRegisterCount();
     int first = reg - m.getParameters().size();
-    for (int j = 0; j < params.size(); j++)
+    for (int j = 0; j < params.size(); j++) {
       if (!params.get(j).equals(m.getParameterTypes().get(j).toString())) {
-        System.out.println("params=" + m.getParameterTypes() + " j=" + j);
-        throw new Error(name);
+        throw new IllegalStateException("param mismatch on " + name + " index " + j);
       }
+    }
+
     List<Instruction> body = new ArrayList<>();
-    body.add(
-        new ImmutableInstruction3rc(
-            Opcode.INVOKE_STATIC_RANGE,
-            params.isEmpty() ? 0 : first,
-            params.size(),
-            new ImmutableMethodReference(
-                "Lcom/sohu/inputmethod/sogou/BangTap;", handler, params, "V")));
+    body.add(new ImmutableInstruction3rc(
+        Opcode.INVOKE_STATIC_RANGE,
+        params.isEmpty() ? 0 : first,
+        params.size(),
+        new ImmutableMethodReference("Lcom/sohu/inputmethod/sogou/BangTap;", handler, params, "V")));
     body.add(new ImmutableInstruction10x(Opcode.NOP));
-    for (Instruction i : impl.getInstructions()) body.add(i);
+    for (Instruction i : impl.getInstructions()) {
+      body.add(i);
+    }
+
     changes++;
-    System.out.println(name + " => " + handler + " p1=v" + first);
+    System.out.println(name + " -> " + handler + " (first param reg v" + first + ")");
+
     return new ImmutableMethod(
         m.getDefiningClass(),
         name,
@@ -77,26 +84,32 @@ public class Patch {
     DexFile src = DexFileFactory.loadDexFile(new File("classes7.dex"), ops);
     DexPool pool = new DexPool(ops);
     int n = 0;
+
     for (ClassDef c : src.getClasses()) {
-      if (c.getType().equals("Leya;")) {
+      if ("Leya;".equals(c.getType())) {
         List<Method> all = new ArrayList<>();
-        for (Method m : c.getMethods()) all.add(update(m));
-        c =
-            new ImmutableClassDef(
-                c.getType(),
-                c.getAccessFlags(),
-                c.getSuperclass(),
-                c.getInterfaces(),
-                c.getSourceFile(),
-                c.getAnnotations(),
-                c.getFields(),
-                all);
+        for (Method m : c.getMethods()) {
+          all.add(update(m));
+        }
+        c = new ImmutableClassDef(
+            c.getType(),
+            c.getAccessFlags(),
+            c.getSuperclass(),
+            c.getInterfaces(),
+            c.getSourceFile(),
+            c.getAnnotations(),
+            c.getFields(),
+            all);
       }
       pool.internClass(c);
       n++;
     }
-    if (changes != 5) throw new Error("unexpected hook count: " + changes);
-    System.out.println(n + " classes");
+
+    if (changes != 5) {
+      throw new IllegalStateException("expected to hook 5 methods, got " + changes);
+    }
+
+    System.out.println(n + " classes processed");
     FileDataStore dest = new FileDataStore(new File("out7.dex"));
     pool.writeTo(dest);
     dest.close();
