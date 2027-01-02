@@ -211,10 +211,12 @@ public final class BangTap {
     browserShown = false;
     shownAt = 0;
     boolean opened = startBrowserPage(service);
-    new Handler(Looper.getMainLooper()).postDelayed(() -> {
-      if (serial != requestSerial || browserShown) return;
-      if (shownAt != 0 && SystemClock.uptimeMillis() - shownAt < 1600) return;
-      fallback(service, serial);
+    new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+      public void run() {
+        if (serial != requestSerial || browserShown) return;
+        if (shownAt != 0 && SystemClock.uptimeMillis() - shownAt < 1600) return;
+        fallback(service, serial);
+      }
     }, opened ? 420 : 70);
   }
 
@@ -228,16 +230,20 @@ public final class BangTap {
     reset();
     if (overlayShown) {
       service.requestHideSelf(0);
-      new Handler(Looper.getMainLooper()).postDelayed(() -> {
-        if (serial != requestSerial || browserShown) return;
-        if (BangOverlay.isVisible()) return;
-        BangOverlay.hideCurrent();
-        retryBrowserPage(service, serial);
+      new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+        public void run() {
+          if (serial != requestSerial || browserShown) return;
+          if (BangOverlay.isVisible()) return;
+          BangOverlay.hideCurrent();
+          retryBrowserPage(service, serial);
+        }
       }, 2000);
     } else {
-      new Handler(Looper.getMainLooper()).postDelayed(() -> {
-        if (serial != requestSerial || browserShown) return;
-        retryBrowserPage(service, serial);
+      new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+        public void run() {
+          if (serial != requestSerial || browserShown) return;
+          retryBrowserPage(service, serial);
+        }
       }, 2000);
     }
   }
@@ -245,11 +251,13 @@ public final class BangTap {
   private static void retryBrowserPage(final InputMethodService service, final long serial) {
     if (service == null) return;
     boolean opened = startBrowserPage(service);
-    new Handler(Looper.getMainLooper()).postDelayed(() -> {
-      if (serial != requestSerial || browserShown) return;
-      boolean shown = ImePane.show(service);
-      if (!shown) {
-        Toast.makeText(service.getApplicationContext(), "内置页面启动失败，请稍后重试", Toast.LENGTH_SHORT).show();
+    new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+      public void run() {
+        if (serial != requestSerial || browserShown) return;
+        boolean shown = ImePane.show(service);
+        if (!shown) {
+          Toast.makeText(service.getApplicationContext(), "内置页面启动失败，请稍后重试", Toast.LENGTH_SHORT).show();
+        }
       }
     }, opened ? 1300 : 120);
   }
