@@ -1,54 +1,53 @@
-# ASH 搜狗输入法定制版（浏览器增强层）
+# 学习机输入法内置浏览器
 
-联想 TB223FC / 搜狗输入法航智云定制版的修改源码。项目只开源自己编写的修改层代码和资源，不包含搜狗原版 APK、原版资源及私有签名密钥。
+给联想 TB223FC 学习机上的搜狗输入法航智云定制版加的一套东西。连点 10 个感叹号，或者用 26 键键盘敲一串自己设的字母口令，就能打开内置浏览器。
 
+仓库里只放修改层源码和资源。搜狗原版 APK、签名密钥和真实代理节点都没有带，需要的话自己准备。
+
+作者：诉词  
 
 ## 功能
 
-- 连续输入 10 个感叹号打开内置浏览器
-- 可配置 26 键字母口令进入浏览器（设置页里修改，默认 `ashdakai`）
-- 内置 WebView 浏览器：离线拼音输入、候选词、光标与选区、回车提交
-- 剪贴板：系统剪贴板互通、最近 20 条历史、复制 / 剪切 / 粘贴 / 全选
-- 首次进入浏览器显示仿 ColorOS「一切准备就绪」启动动画，可重置
-- 设置页：启动动画、无图模式、桌面版网站、日志悬浮窗、代理设置、清除缓存 / Cookie / 网站数据
-- 浏览器代理：仅 WebView 走本机代理，节点来自本地 `assets/nodes.json`，不写死订阅链接
-- 悬浮窗启动失败 2 秒后自动回退到 APK 浏览器页面
+- 感叹号十连点、26 键字母口令两种启动方式，口令在浏览器设置里改
+- 自带的 WebView 浏览器，地址栏和网页输入框都用内置键盘
+- 离线拼音输入、候选词，支持光标移动、扩展选区、回车提交
+- 剪贴板历史、复制、剪切、粘贴、全选，和系统剪贴板互通
+- 第一次打开浏览器有启动动画，之后不出现，设置里能重置
+- 设置页里有首屏动画、无图模式、桌面版网站、日志开关、代理入口，以及清缓存、清 Cookie、清网站数据
+- 浏览器代理只作用于 WebView，节点走本地配置，不接管系统其他应用
+- 浏览器页面起不来时先尝试悬浮窗，2 秒还没真正显示就回到 Activity 页面
+
+## 编译
+
+自己的环境要准备这些：
+
+- 搜狗输入法航智云定制版原包，改名 `orig.apk` 放到根目录
+- JDK 17
+- Android SDK，`android.jar`、`api26.jar`
+- `dx`、`apksig`
+- AndroidX WebKit 1.4.0
+- 自己的签名 keystore
+
+大致步骤：
+
+1. `tools/Patch.java` 从原包 `classes7.dex` 给 `Leya` 键盘事件类注入钩子，得到 `out7.dex`
+2. 改原包 AndroidManifest，注册 `com.sohu.inputmethod.sogou.BangBrowser`
+3. 编译 `src/*.java`，用 `dx` 生成 `classes8.dex`
+4. 复制 `assets/nodes.example.json` 为 `assets/nodes.json`，把自己的节点填进去；不填也能编译，只是代理连不上
+5. 按原 ZIP 结构替换 `classes7.dex`、`AndroidManifest.xml`，加 `classes8.dex` 和 `assets/` 里的东西
+6. 用 `tools/Signer.java` 签 v1 + v2
+
+代理内核是可选的，用的官方 sing-box v1.12.25 的 Android ARM 32 位版本，许可在 `assets/sing-box-LICENSE.txt`。
 
 ## 目录
 
-```text
-src/     修改层 Java 源码（输入法钩子、WebView 浏览器、离线键盘、代理管理、启动动画等）
-assets/  input_hook.js、离线拼音词库、头像、开源许可文本、示例节点配置
-tools/   Patch.java（搜狗键盘事件钩子）、Signer/Verify、打包脚本参考
-```
+- `src/`：修改层 Java 代码
+- `assets/`：`input_hook.js`、拼音词库、头像、许可和节点示例
+- `tools/`：键盘 Hook 注入、打包和签名参考代码
+- `.github/workflows/build.yml`：推送后自动编译 Java 并生成 DEX
 
-## 构建说明
+## 其他
 
-本仓库只包含修改层代码，不提供搜狗原版 APK。
+拼音词库是从 pypinyin 和结巴分词的词频整理出来的，许可见 `assets/py4-notices.txt`。
 
-需要准备：
-
-1. 自己合法获取的搜狗输入法航智云定制版原包 `orig.apk`
-2. JDK 17、Android SDK `android.jar` / `api26.jar`、`dx`、`apksig` 和 AndroidX WebKit 1.4.0
-3. 自己的签名 keystore
-
-流程概览：
-
-1. 用 `tools/Patch.java` 对原包的 `classes7.dex` 注入键盘事件钩子，输出 `out7.dex`
-2. 修改原包清单，注册 `com.sohu.inputmethod.sogou.BangBrowser`
-3. 用 `android.jar`、`api26.jar` 和 AndroidX WebKit 编译 `src/*.java`，用 `dx` 合并为 `classes8.dex`
-4. 复制 `assets/nodes.example.json` 为 `assets/nodes.json`，填入自己的节点（或留空）
-5. 把 `assets/`、`classes8.dex` 和可选的本机代理二进制打进 APK，用 `tools/Signer.java` 签名
-
-代理组件可选，使用官方 sing-box v1.12.25 Android ARM 32 位版本，对应许可见 `assets/sing-box-LICENSE.txt`。不放代理二进制时浏览器仍可使用，只是代理功能不可用。
-
-
-## 第三方资源
-
-- 拼音词库基于 pypinyin 与结巴分词词频生成，许可见 `assets/py4-notices.txt`
-- AndroidX WebKit 使用 Apache-2.0 协议
-- sing-box 使用 GPLv3，许可文本见 `assets/sing-box-LICENSE.txt`
-
-## License
-
-修改层代码使用 MIT License，见 `LICENSE`。
+修改层代码用 MIT License，见 `LICENSE`。搜狗原版 APK 和资源不在此仓库内。
